@@ -53,7 +53,7 @@ const loginUserIntoDB = async (payload: any)=> {
         errors.push({ field: "password", message: "Password is required" });
 
     if (errors.length > 0) {
-        throw new AppError(400, "Validation Error", errors);
+        throw new AppError(400, "Validation failure", errors);
     }
 
     const result = await pool.query(`
