@@ -1,7 +1,7 @@
 import AppError from '../utils/AppError';
 import type { Request, Response, NextFunction} from 'express';
 
-const errorMiddleware = (req: Request, res: Response, err: unknown, next: NextFunction,) => {
+const errorMiddleware = (err: unknown, req: Request, res: Response, next: NextFunction,) => {
     if(err instanceof AppError){
         res.status(err.statusCode).json({
             success: false,
@@ -11,7 +11,7 @@ const errorMiddleware = (req: Request, res: Response, err: unknown, next: NextFu
         console.error(err);
         res.status(500).json({
             success: false,
-            message: "Internal SERVER error",
+            message: "Internal SERVER Error",
         });
     }
 };
