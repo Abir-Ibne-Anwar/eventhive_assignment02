@@ -11,6 +11,7 @@ export const initDB = async() => {
             id SERIAL PRIMARY KEY,
             name VARCHAR(255) NOT NULL,
             email VARCHAR(255) NOT NULL,
+            password VARCHAR(255) NOT NULL,
             role VARCHAR(20) NOT NULL DEFAULT 'attendee'
             CHECK(role IN ('attendee','organizer')),
             created_at TIMESTAMPTZ DEFAULT NOW(),
