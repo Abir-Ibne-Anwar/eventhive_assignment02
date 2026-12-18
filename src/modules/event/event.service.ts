@@ -39,4 +39,43 @@ const createEventIntoDB = async (payload: any, organizerId: number)=> {
     );
     return result.rows[0];
 };
-export const eventService = {createEventIntoDB};
+
+const getAllEventFromDB = async (search?: string) => {
+    if(search){
+        const result = await pool.query(`
+            SELECT * FROM events
+            WHERE title ILIKE $1 OR description ILIKE $1
+            ORDER BY created_at DESC`
+            ,[`%${search}%`],    
+        );
+        return result.rows;
+    }
+    const result = await pool.query(`
+        SELECT * FROM events ORDER BY created_at DESC
+    `)
+    return result.rows;
+};
+
+const getSingleEventFromDB = async (idParam: string)=> {
+    const id = Number(idParam);
+    if(!Number.isInteger(id) || id <= 0 || id > Number.MAX_SAFE_INTEGER) {
+        throw new AppError(400, "Invalid event id");
+    }
+
+    const eventResult = await pool.query(`
+        SELECT * FROM events WHERE id = $1
+        `,[id]
+    );
+    const event = eventResult.rows[0];
+    if(!event){
+        throw new AppError(404, "Event not found");
+    }
+
+    const organizerResult = await pool.query(`
+        SELECT id, name, email FROM users WHERE id = $1
+        `, [event.organizer_id],
+    );
+    return {...event, organizer: organizerResult.rows[0]};
+};
+
+export const eventService = {createEventIntoDB, getAllEventFromDB, getSingleEventFromDB};

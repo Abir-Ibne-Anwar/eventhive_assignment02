@@ -9,4 +9,24 @@ const createEvent = async (req: Request, res: Response)=> {
         data: result,
     });
 };
-export const eventController = {createEvent};
+
+const getAllEvents = async (req: Request, res: Response)=> {
+    const search = typeof req.query.search ==="string"? req.query.search: undefined;
+    const result = await eventService.getAllEventFromDB(search);
+    res.status(200).json({
+        successs: true,
+        message: "Events retrived Successfully",
+        data: result,
+    });
+};
+
+const getSingleEvent = async (req: Request, res: Response)=> {
+    const result = await eventService.getSingleEventFromDB(req.params.id as string);
+    res.status(200).json({
+        successs: true,
+        message: "Events retrived Successfully",
+        data: result,
+    });
+};
+
+export const eventController = {createEvent, getAllEvents, getSingleEvent};
