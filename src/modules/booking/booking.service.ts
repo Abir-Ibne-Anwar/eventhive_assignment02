@@ -100,10 +100,10 @@ const cancelBookingIntoDB = async (idParam: string, userId: number)=> {
         const booking = bookingResult.rows[0];
 
         if(!booking){
-            throw new AppError(404, "Booking not found");
+            throw new AppError(404,"Booking not found");
         }
         if (booking.attendee_id !== userId){
-            throw new AppError(403, "Forbidden: this booking belongs to another user");
+            throw new AppError(403,"Forbidden: this booking belongs to another user");
         }
         if(booking.status === "cancelled"){
             throw new AppError(409, "Booking is already cancelled");
