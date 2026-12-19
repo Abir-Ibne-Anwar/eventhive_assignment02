@@ -29,4 +29,32 @@ const getSingleEvent = async (req: Request, res: Response)=> {
     });
 };
 
-export const eventController = {createEvent, getAllEvents, getSingleEvent};
+const updateEvent = async (req: Request, res: Response)=>{
+    const result = await eventService.updateEventIntoDB(
+        req.params.id as string,
+        req.body,
+        req.user!.id,
+    );
+    res.status(200).json({
+        success: true,
+        message: "Event Updated successfully",
+        data: result,
+    });
+};
+
+const deleteEvent = async (req: Request, res: Response)=> {
+    await eventService.deleteEventFromDB(req.params.id as string, req.user!.id);
+    res.status(200).json({
+        success: true,
+        message: "Event deleted successfully",
+        data: null,
+    });
+};
+
+export const eventController = {
+    createEvent,
+    getAllEvents,
+    getSingleEvent,
+    updateEvent,
+    deleteEvent
+};

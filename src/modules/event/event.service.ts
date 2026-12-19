@@ -58,7 +58,7 @@ const getAllEventFromDB = async (search?: string) => {
 
 const getSingleEventFromDB = async (idParam: string)=> {
     const id = Number(idParam);
-    if(!Number.isInteger(id) || id <= 0 || id > Number.MAX_SAFE_INTEGER) {
+    if(!Number.isInteger(id) || id <= 0 || id > 2147483647) {
         throw new AppError(400, "Invalid event id");
     }
 
@@ -78,4 +78,108 @@ const getSingleEventFromDB = async (idParam: string)=> {
     return {...event, organizer: organizerResult.rows[0]};
 };
 
-export const eventService = {createEventIntoDB, getAllEventFromDB, getSingleEventFromDB};
+const updateEventIntoDB = async (idParam: string, payload: any, userId: number)=> {
+    const id = Number(idParam);
+    if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        throw new AppError(400, "Invalid event id");
+    }
+
+    const eventResult = await pool.query(`SELECT * FROM events WHERE id = $1`,[id]);
+    const event = eventResult.rows[0];
+    if (!event) {
+        throw new AppError(404,"Event not found");
+  }
+    if (event.organizer_id!== userId) {
+        throw new AppError(403, "Forbidden: you are not the owner of event");
+    }
+
+    const body = payload?? {};
+    const allowed = ["title", "description", "category", "date", "location", "total_seats", "price"];
+    const fields = allowed.filter((key) => body[key] !== undefined);
+
+    if (fields.length === 0) {
+        throw new AppError(400, "At least one field is required to update");
+    }
+
+    const errors: { field: string; message: string }[] = [];
+    for (const key of ["title", "description", "category", "location"]) {
+    if (body[key] !== undefined && (typeof body[key] !== "string" || body[key].trim() === ""))
+      errors.push({ field: key, message: `${key} must be a non-empty string` });
+        }
+    if (body.date !== undefined && (typeof body.date !== "string" || Number.isNaN(Date.parse(body.date))))
+        errors.push({ field: "date", message: "Valid date is required" });
+    if (body.total_seats !== undefined && (!Number.isInteger(body.total_seats) || body.total_seats <= 0))
+        errors.push({ field: "total_seats", message: "Total seats must be greater than 0" });
+    if (body.price !== undefined && (typeof body.price !== "number" || body.price < 0))
+        errors.push({ field: "price", message: "Price must be 0 or greater" });
+
+    if (errors.length > 0) {
+        throw new AppError(400, "Validation Error", errors);
+    }
+
+    const sets: string[] = [];
+    const values: unknown[] = [];
+
+    for (const key of fields) {
+        values.push(typeof body[key] === "string"? body[key].trim(): body[key]);
+        sets.push(`${key} = $${values.length}`);
+    }
+
+    if (body.total_seats!== undefined) {
+    const soldResult = await pool.query(
+        `SELECT COALESCE(SUM(tickets_booked), 0)::int AS sold
+        FROM bookings WHERE event_id = $1 AND status = 'confirmed'`,
+        [id],
+    );
+    const available = body.total_seats - soldResult.rows[0].sold;
+    if (available < 0) {
+        throw new AppError(400, "Total seats cannot be less than tickets already sold");
+    }
+    values.push(available);
+    sets.push(`available_seats = $${values.length}`);
+    }
+
+    sets.push(`updated_at = NOW()`);
+    values.push(id);
+
+    const result = await pool.query(
+    `UPDATE events SET ${sets.join(", ")} WHERE id = $${values.length} RETURNING *`,
+    values,
+    );
+
+    return result.rows[0];
+};
+
+const deleteEventFromDB = async (idParam: string, userId: number)=> {
+    const id = Number(idParam);
+    if (!Number.isInteger(id) || id <= 0 || id> 2147483647) {
+        throw new AppError(400,"Invalid event id");
+    }
+
+    const eventResult = await pool.query(`SELECT * FROM events WHERE id = $1`, [id]);
+    const event = eventResult.rows[0];
+    if(!event){
+        throw new AppError(404,"Event not found");
+    }
+    if(event.organizer_id !== userId){
+        throw new AppError(403,"Forbidden: you are not the owner of this event");
+    }
+    const confirmed = await pool.query(`
+        SELECT 1 FROM bookings WHERE 
+        event_id = $1 AND status ='confirmed' LIMIT 1`
+        ,[id],
+    );
+    if (confirmed.rowCount && confirmed.rowCount > 0){
+        throw new AppError(400, "Cannot delete an event that has confirmed bookings");
+    }
+    await pool.query(`DELETE FROM events WHERE id =$1`,[id]);
+
+};
+
+export const eventService = {
+    createEventIntoDB,
+    getAllEventFromDB,
+    getSingleEventFromDB,
+    updateEventIntoDB,
+    deleteEventFromDB
+};
