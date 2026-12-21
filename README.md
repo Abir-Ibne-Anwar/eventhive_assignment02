@@ -1,6 +1,6 @@
 Git Repo: https://github.com/Abir-Ibne-Anwar/eventhive_assignment02.git
 Live Deployment: https://eventhive-teal.vercel.app
-https://drive.google.com/file/d/1jQjE3BNIb4JnKpMOhsZcRY7QvQnZPnwj/view?usp=sharing
+Video link: https://drive.google.com/file/d/1jQjE3BNIb4JnKpMOhsZcRY7QvQnZPnwj/view?usp=sharing
 
 Project Description:
 I created EventHive is a backend API for an event and ticket booking platform. There Organizers can create events and manage community events and attendees can browse events, book tickets and cancel their bookings. Seat availability is tracked automatically. So an event can never be oversold.
